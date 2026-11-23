@@ -81,4 +81,4 @@ A sessão **copia** a [configuração](./configurations-reference) no momento da
   Só na resposta de [Criar sessão](./create-session): o endereço do portal com o token no caminho (`<host do portal>/<token>`). Não é enviada em webhooks, não fica nos logs de requisição e não pode ser recuperada depois. Guarde-a só pelo tempo de redirecionar o cliente.
 </ParamField>
 
-Acompanhe a criação pelo webhook [`billing_portal.session.created`](../webhooks/payload-billing-portal-session), que não traz `url` nem token.
+Acompanhe a criação pelo webhook [`portal.session.created`](../webhooks/payload-billing-portal-session), que não traz `url` nem token.

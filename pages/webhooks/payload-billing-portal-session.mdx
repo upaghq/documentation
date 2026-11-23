@@ -1,18 +1,18 @@
 ---
 title: 'Payload sessão do portal'
-description: 'Campo data no evento billing_portal.session.created'
+description: 'Campo data no evento portal.session.created'
 icon: 'id-card'
 sidebarTitle: 'Sessão do portal'
 ---
 
-Evento: `billing_portal.session.created`, quando você cria uma [sessão do portal](../billing-portal/sessions-reference).
+Evento: `portal.session.created`, quando você cria uma [sessão do portal](../billing-portal/sessions-reference).
 
 `data` é a sessão **sem** `url` e sem o token: o link do portal só aparece na resposta de [Criar sessão](../billing-portal/create-session).
 
 ```json
 {
   "id": "880e8400-e29b-41d4-a716-446655440000",
-  "event": "billing_portal.session.created",
+  "event": "portal.session.created",
   "createdAt": "2026-11-16T12:00:00.312Z",
   "data": {
     "id": "7c2e9a41-3b5d-4f60-8e17-9d0a2c4b6e83",
