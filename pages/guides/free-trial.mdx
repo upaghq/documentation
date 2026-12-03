@@ -23,7 +23,7 @@ sequenceDiagram
 ```
 
 <Note>
-  Os exemplos usam o sandbox (`https://api.upag.dev/v1`) com `sk_test_…` e `pk_test_…`. Em produção use `https://api.upag.io/v1` com `sk_live_…`.
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…` e `pk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…` e `pk_test_…`.
 </Note>
 
 ## 1. Criar o link com teste
@@ -32,8 +32,8 @@ O item precisa ser de um [preço recorrente](../prices/create); sem item recorre
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.upag.dev/v1/payment-links \
-  -H "Authorization: Bearer sk_test_your_api_key" \
+curl -X POST https://api.upag.io/v1/payment-links \
+  -H "Authorization: Bearer sk_live_your_api_key" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Plano Pro com 14 dias grátis",
@@ -52,7 +52,7 @@ curl -X POST https://api.upag.dev/v1/payment-links \
 ```javascript Node.js SDK
 import { Upag } from 'upag';
 
-const upag = new Upag('sk_test_your_api_key');
+const upag = new Upag('sk_live_your_api_key');
 
 const link = await upag.paymentLinks.create({
   name: 'Plano Pro com 14 dias grátis',
@@ -84,7 +84,7 @@ Abra a sessão como no [checkout hospedado](./checkout-hosted) (`upag.checkout.s
 ```javascript upag-js
 import { UpagJs } from 'upag-js';
 
-const upag = new UpagJs('pk_test_your_public_key');
+const upag = new UpagJs('pk_live_your_public_key');
 
 const session = await upag.checkout.start(code);
 const { id, clientSecret } = session;
@@ -141,7 +141,7 @@ Durante o teste, `startDate`, `currentPeriodStart` e `currentPeriodEnd` ficam `n
 | `subscription.trialing` | A assinatura entra em teste | Liberar o acesso de teste |
 | `subscription.trial_ending` | Uma vez, 3 dias antes do fim | Avisar o cliente que a cobrança vem aí |
 | `subscription.active` | O teste acabou e o primeiro período foi cobrado | Manter o acesso |
-| `subscription.past_due` | A cobrança do fim do teste falhou (ou ficou uma fatura aberta) | Pedir um novo método de pagamento |
+| `subscription.past_due` | A cobrança do fim do teste falhou (ou ficou uma fatura aberta) | Levar o cliente a pagar a fatura aberta: trocar o método da assinatura não dispara uma nova cobrança |
 | `subscription.canceled` | O teste acabou sem método de pagamento com `cancel` (motivo `missing_payment_method`) | Revogar o acesso |
 
 ```javascript Node.js SDK
@@ -164,7 +164,7 @@ app.post('/webhooks/upag', express.raw({ type: '*/*' }), async (req, res) => {
 
 O que acontece no último dia depende do que o cliente deixou:
 
-- **Com cartão**: a Upag cobra o primeiro período no cartão, à vista. Aprovado, a assinatura vira `active`; recusado, `past_due` e novas tentativas.
+- **Com cartão**: a Upag cobra o primeiro período no cartão, à vista. Aprovado, a assinatura vira `active`. Recusado, ela vai para `past_due` e a fatura do primeiro período fica aberta até ser [paga](../invoices/pay). As [novas tentativas automáticas](../subscriptions/reference#novas-tentativas) valem só para renovações.
 - **Sem cartão e `create_invoice`**: gera uma fatura com Pix vencendo em 3 dias.
 - **Sem cartão e `cancel`**: a assinatura é cancelada.
 

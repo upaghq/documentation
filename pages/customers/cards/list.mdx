@@ -1,0 +1,87 @@
+---
+title: 'Listar cartões do cliente'
+description: 'Lista os cartões ativos de um cliente'
+sidebarTitle: 'Listar'
+api: 'GET https://api.upag.io/v1/customers/{customerId}/cards'
+---
+
+Lista os cartões ativos do cliente (`status: active`, não removidos), do mais recente para o mais antigo.
+
+Permissão: `card.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+<CodeGroup>
+```bash cURL
+curl -G https://api.upag.io/v1/customers/8c1f0a26-5d3b-4f1e-9c72-1a4e6b9d0f83/cards \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -d "page=1" \
+  -d "limit=15"
+```
+
+```javascript Node.js SDK
+import { Upag } from 'upag';
+
+const upag = new Upag('sk_live_your_api_key');
+
+const { data, count } = await upag.customers.cards.list('8c1f0a26-5d3b-4f1e-9c72-1a4e6b9d0f83', {
+  page: 1,
+  limit: 15,
+});
+```
+</CodeGroup>
+
+## Parâmetros
+
+<ParamField path="customerId" type="string (uuid)" required>
+  ID do cliente.
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Página, a partir de 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="15">
+  Itens por página, mínimo 1.
+</ParamField>
+
+## Resposta
+
+`200 OK`. `count` é o total de cartões ativos do cliente.
+
+```json Response
+{
+  "data": [
+    {
+      "id": "5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15",
+      "customer": "8c1f0a26-5d3b-4f1e-9c72-1a4e6b9d0f83",
+      "brand": "visa",
+      "firstDigits": "424242",
+      "lastDigits": "4242",
+      "fingerprint": "9f2c4b7e1a8d3f6c0b5e2a9d4c7f1e3b8a6d0c2f5e9b1a4d7c3f6e0b2a5d8c1f",
+      "holderName": "Luke Skywalker",
+      "expirationMonth": 11,
+      "expirationYear": 2031,
+      "funding": "credit",
+      "wallet": null,
+      "status": "active",
+      "createdAt": "2026-07-27T18:04:11.482Z",
+      "updatedAt": "2026-07-27T18:10:02.913Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+O cartão padrão do cliente está em `defaultCard` no [cliente](../reference). Campos do cartão em [Referência de cartões](../../cards/reference).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `404` | `CUSTOMER_NOT_FOUND` | Cliente inexistente, excluído ou de outra conta |
+| `422` | `VALIDATION_FAILED` | `customerId` não é UUID, ou paginação inválida |
