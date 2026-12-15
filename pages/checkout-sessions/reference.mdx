@@ -112,7 +112,9 @@ Públicos, sem autenticação:
 </ParamField>
 
 <ParamField body="checkoutLayout" type="string | null">
-  UUID do [layout de checkout](../checkout-layouts/reference) copiado do link. `null` em sessões criadas por [Criar](./create).
+  UUID do [layout de checkout](../checkout-layouts/reference) da página: o enviado em [Criar](./create) ou [Atualizar](./update), ou o do link de pagamento de origem. `null` usa o tema padrão da Upag.
+
+  A sessão guarda a referência, não uma cópia: editar o layout muda a página das sessões abertas que o usam, e excluí-lo faz a página voltar ao tema padrão.
 </ParamField>
 
 <ParamField body="paymentLink" type="string | null">

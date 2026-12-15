@@ -93,7 +93,7 @@ const session = await upag.checkoutSessions.create({
 
 Com `proration`, a sessão cobra o que mudar os itens de uma [assinatura](../subscriptions/reference) custa hoje, proporcional ao resto do período pago. O cálculo é o mesmo de [Calcular proration](../subscriptions/proration) e é feito pela Upag na criação; você não informa valor. O cliente é o da assinatura, e a sessão tem um único item sem preço de catálogo (`name: "Alteração da assinatura"`, `amount` igual a `proration.amountDue`). A mudança só é aplicada à assinatura quando a fatura da sessão é paga.
 
-Nesse formato o corpo aceita só `proration`, `meta`, `paymentMethods`, `billingAddressCollection`, `successUrl`, `cancelUrl` e `expiresAt`. A sessão expira em 1 hora, ou no fim do período da assinatura se ele vier antes, porque o valor só vale enquanto o período dura. `expiresAt` não aceita `null`.
+Nesse formato o corpo aceita só `proration`, `checkoutLayout`, `meta`, `paymentMethods`, `billingAddressCollection`, `successUrl`, `cancelUrl` e `expiresAt`. A sessão expira em 1 hora, ou no fim do período da assinatura se ele vier antes, porque o valor só vale enquanto o período dura. `expiresAt` não aceita `null`.
 
 <CodeGroup>
 ```bash cURL
@@ -155,6 +155,10 @@ const session = await upag.checkoutSessions.create({
   - `quantity`: inteiro ≥ 1. Padrão `1`.
   - `title`: até 255 caracteres.
   - `description`: texto livre.
+</ParamField>
+
+<ParamField body="checkoutLayout" type="string (uuid) | null">
+  ID de um [layout de checkout](../checkout-layouts/reference) da conta, aplicado à página da `url` da sessão. Omitido ou `null`, a página usa o tema padrão da Upag.
 </ParamField>
 
 <ParamField body="paymentMethods" type="array">
@@ -259,6 +263,7 @@ Numa sessão de `proration`, `customer` é o cliente da assinatura, `items` tem 
 | Status | Código | Quando |
 | ------ | ------ | ------ |
 | `404` | `CUSTOMER_NOT_FOUND` | O cliente não existe na conta |
+| `404` | `CHECKOUT_LAYOUT_NOT_FOUND` | O layout de `checkoutLayout` não existe na conta |
 | `404` | `PRICE_NOT_FOUND` / `PRODUCT_NOT_FOUND` | Um preço, ou o produto dele, não existe na conta |
 | `400` | `PRICE_ARCHIVED` | Um preço de `items` ou `bumps` (ou da `proration`) está arquivado |
 | `400` | `CHECKOUT_SESSION_DUPLICATE_PRICE` | O mesmo preço aparece duas vezes |

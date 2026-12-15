@@ -1,11 +1,11 @@
 ---
 title: 'Atualizar sessão de checkout'
-description: 'Altera cliente, métodos de pagamento ou URLs de uma sessão aberta'
+description: 'Altera layout, cliente, métodos de pagamento ou URLs de uma sessão aberta'
 sidebarTitle: 'Atualizar'
 api: 'PATCH https://api.upag.io/v1/checkout/sessions/{sessionId}'
 ---
 
-Altera uma sessão `open`. Os campos omitidos mantêm o valor; `null` limpa o cliente ou uma URL. Itens, bumps, teste, `meta` e `proration` não mudam: para isso, [crie outra sessão](./create).
+Altera uma sessão `open`. Os campos omitidos mantêm o valor; `null` limpa o layout, o cliente ou uma URL. Itens, bumps, teste, `meta` e `proration` não mudam: para isso, [crie outra sessão](./create).
 
 Permissão: `checkout_session.write`. Apenas chave secreta (`sk_…`).
 
@@ -46,6 +46,10 @@ const session = await upag.checkoutSessions.update('4f9d2b71-6c03-4e58-9a1d-8b3e
 
 <ParamField body="customer" type="string (uuid) | null">
   UUID de um [cliente](../customers/reference) da conta, ou `null` para desassociar.
+</ParamField>
+
+<ParamField body="checkoutLayout" type="string (uuid) | null">
+  ID de um [layout de checkout](../checkout-layouts/reference) da conta, ou `null` para voltar ao tema padrão da Upag.
 </ParamField>
 
 <ParamField body="paymentMethods" type="array">
@@ -120,6 +124,7 @@ const session = await upag.checkoutSessions.update('4f9d2b71-6c03-4e58-9a1d-8b3e
 | ------ | ------ | ------ |
 | `404` | `CHECKOUT_SESSION_NOT_FOUND` | A sessão não existe ou é de outra conta |
 | `404` | `CUSTOMER_NOT_FOUND` | O cliente não existe na conta |
+| `404` | `CHECKOUT_LAYOUT_NOT_FOUND` | O layout de `checkoutLayout` não existe na conta |
 | `409` | `CHECKOUT_SESSION_NOT_OPEN` | A sessão já está `complete` ou `expired` |
 | `400` | `CHECKOUT_SESSION_TRIAL_REQUIRES_CARD` | A sessão tem teste com `paymentMethodCollection: "always"` e `card` ficaria fora de `paymentMethods` |
-| `422` | `VALIDATION_FAILED` | `paymentMethods` vazio ou URL inválida |
+| `422` | `VALIDATION_FAILED` | `paymentMethods` vazio, URL inválida ou `checkoutLayout` que não é UUID |
