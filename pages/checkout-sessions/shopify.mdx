@@ -5,24 +5,24 @@ sidebarTitle: 'Checkout Shopify'
 api: 'POST https://api.upag.io/v1/checkout/shopify/sessions'
 ---
 
-Usado pelo snippet da loja Shopify: recebe a chave publicável e o carrinho (variantes e quantidades) e devolve a URL do checkout hospedado, que já embute o `clientSecret` da sessão criada. Não há cabeçalho de autenticação: a conta é a da chave publicável enviada no corpo.
+Usado pelo snippet da loja Shopify: recebe a chave publicável e o carrinho (variantes e quantidades) e devolve a URL do checkout hospedado (`/cs/<code>`). A página lê o código da URL e recebe o `clientSecret` em [Obter sessão por código](./retrieve-by-code). Não há cabeçalho de autenticação: a conta é a da chave publicável enviada no corpo.
 
 A Upag consulta a Shopify (app ativo da conta) para calcular os valores do carrinho e cria, para cada variante, um produto e um preço `one_time` (reaproveitados nas próximas vezes, com o valor atualizado). A sessão aceita `pix` e `card`, não tem cupom e vence em 24 horas.
 
 Limite: 20 sessões por minuto por IP.
 
 <Note>
-  Os exemplos usam o sandbox (`https://api.upag.dev/v1`) com `pk_test_…`. Em produção use `https://api.upag.io/v1` com `pk_live_…`. O `upag-js` escolhe o host pela chave.
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `pk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `pk_test_…`. O `upag-js` escolhe o host pela chave.
 </Note>
 
 ## Endpoint
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.upag.dev/v1/checkout/shopify/sessions \
+curl -X POST https://api.upag.io/v1/checkout/shopify/sessions \
   -H "Content-Type: application/json" \
   -d '{
-    "publishableKey": "pk_test_your_public_key",
+    "publishableKey": "pk_live_your_public_key",
     "items": [
       { "variantId": "gid://shopify/ProductVariant/44120398217", "quantity": 2 }
     ]
@@ -32,7 +32,7 @@ curl -X POST https://api.upag.dev/v1/checkout/shopify/sessions \
 ```javascript upag-js
 import { UpagJs } from 'upag-js';
 
-const upag = new UpagJs('pk_test_your_public_key');
+const upag = new UpagJs('pk_live_your_public_key');
 
 const { url } = await upag.checkout.startShopify({
   items: [{ variantId: 'gid://shopify/ProductVariant/44120398217', quantity: 2 }],
@@ -63,11 +63,11 @@ O `upag-js` já envia a chave publicável com a qual foi inicializado.
 
 ```json Response
 {
-  "url": "https://checkout.upag.io/cs/4f9d2b71-6c03-4e58-9a1d-8b3e7c0f5a26/Zk3v0pQ8xJ2mR7cYt1LwN5dHs9uAeB4gXo6iFqVjT0E"
+  "url": "https://checkout.upag.io/cs/Hq7Kd2xPzR4tWm9b"
 }
 ```
 
-O final da URL é o `clientSecret`: trate a URL como credencial e não a registre em logs.
+O código no final da URL dá acesso à sessão a quem o tiver: trate a URL como um link de pagamento e não a registre em logs.
 
 ## Erros
 
