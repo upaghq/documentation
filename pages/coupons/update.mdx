@@ -2,7 +2,7 @@
 title: 'Atualizar cupom'
 description: 'Atualiza nome, atividade, limites ou produtos elegíveis'
 sidebarTitle: 'Atualizar'
-api: 'PATCH https://api.upag.io/v1/coupons/{couponId}'
+openapi: 'openapi.json PATCH /v1/coupons/{couponId}'
 ---
 
 Atualização parcial. `type`, `code`, `percentOff`, `amountOff`, `currency` e `maxCycles` não podem ser alterados; para isso, crie outro cupom. Esses campos são ignorados se enviados.
@@ -40,64 +40,6 @@ const coupon = await upag.coupons.update('a3c4d5e6-7f80-4912-8abc-0d1e2f3a4b5c',
   Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
 </Note>
 
-## Parâmetros
-
-<ParamField path="couponId" type="string (uuid)" required>
-  ID do cupom.
-</ParamField>
-
-<ParamField body="name" type="string">
-  Novo nome (mínimo 3 caracteres).
-</ParamField>
-
-<ParamField body="description" type="string | null">
-  Nova descrição (mínimo 3 caracteres) ou `null` para limpar.
-</ParamField>
-
-<ParamField body="active" type="boolean">
-  Ativa ou desativa o cupom.
-</ParamField>
-
-<ParamField body="maxUses" type="integer | null">
-  Novo limite de usos (≥ 1) ou `null` para ilimitado.
-</ParamField>
-
-<ParamField body="expiresAt" type="string (ISO 8601) | null">
-  Nova expiração ou `null` para remover.
-</ParamField>
-
-<ParamField body="appliesTo" type="string">
-  `all` ou `specific`. Ao enviar `specific`, envie também `appliesToProducts` não vazio.
-</ParamField>
-
-<ParamField body="appliesToProducts" type="string[] | null">
-  UUIDs de produtos elegíveis.
-</ParamField>
-
-## Resposta
-
-`200 OK`
-
-```json Response
-{
-  "id": "a3c4d5e6-7f80-4912-8abc-0d1e2f3a4b5c",
-  "name": "Black Friday",
-  "description": null,
-  "active": false,
-  "type": "percentage",
-  "code": "BLACK20",
-  "currency": null,
-  "amountOff": null,
-  "percentOff": 20,
-  "maxCycles": 1,
-  "uses": 3,
-  "maxUses": null,
-  "appliesTo": "all",
-  "appliesToProducts": null,
-  "expiresAt": "2026-12-01T00:00:00.000Z",
-  "createdAt": "2026-03-18T11:10:00.000Z",
-  "updatedAt": "2026-03-18T12:30:00.000Z"
-}
-```
+## Erros
 
 `404` (`COUPON_NOT_FOUND`) se o cupom não existir.

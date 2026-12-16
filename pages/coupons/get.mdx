@@ -2,7 +2,7 @@
 title: 'Obter cupom'
 description: 'Consulta um cupom pelo ID'
 sidebarTitle: 'Obter'
-api: 'GET https://api.upag.io/v1/coupons/{couponId}'
+openapi: 'openapi.json GET /v1/coupons/{couponId}'
 ---
 
 Permissão: `coupon.read` (chave secreta).
@@ -28,36 +28,6 @@ const coupon = await upag.coupons.retrieve('a3c4d5e6-7f80-4912-8abc-0d1e2f3a4b5c
   Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
 </Note>
 
-## Parâmetros
-
-<ParamField path="couponId" type="string (uuid)" required>
-  ID do cupom.
-</ParamField>
-
-## Resposta
-
-`200 OK`
-
-```json Response
-{
-  "id": "a3c4d5e6-7f80-4912-8abc-0d1e2f3a4b5c",
-  "name": "R$ 10 off",
-  "description": null,
-  "active": true,
-  "type": "fixed",
-  "code": "DEZ",
-  "currency": "brl",
-  "amountOff": 1000,
-  "percentOff": null,
-  "maxCycles": 1,
-  "uses": 0,
-  "maxUses": null,
-  "appliesTo": "specific",
-  "appliesToProducts": ["0b9c1f3e-6a4d-4c1e-9d55-3f1f6a7c2e10"],
-  "expiresAt": null,
-  "createdAt": "2026-03-18T11:10:00.000Z",
-  "updatedAt": "2026-03-18T11:10:00.000Z"
-}
-```
+## Erros
 
 `404` (`COUPON_NOT_FOUND`) se o cupom não existir ou pertencer a outra conta.

@@ -2,7 +2,7 @@
 title: 'Excluir cupom'
 description: 'Remove um cupom da conta'
 sidebarTitle: 'Excluir'
-api: 'DELETE https://api.upag.io/v1/coupons/{couponId}'
+openapi: 'openapi.json DELETE /v1/coupons/{couponId}'
 ---
 
 Exclusão lógica: o cupom deixa de aparecer na listagem e não pode mais ser aplicado. Assinaturas que já têm o desconto continuam com ele.
@@ -30,14 +30,6 @@ await upag.coupons.delete('a3c4d5e6-7f80-4912-8abc-0d1e2f3a4b5c');
   Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
 </Note>
 
-## Parâmetros
-
-<ParamField path="couponId" type="string (uuid)" required>
-  ID do cupom.
-</ParamField>
-
-## Resposta
-
-`204 No Content` — sem corpo em caso de sucesso.
+## Erros
 
 `404` (`COUPON_NOT_FOUND`) se o cupom não existir.
