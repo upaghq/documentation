@@ -1,0 +1,63 @@
+---
+title: 'Obter arquivo'
+description: 'Consulta um arquivo pelo ID'
+sidebarTitle: 'Obter'
+api: 'GET https://api.upag.io/v1/files/{fileId}'
+---
+
+Retorna um arquivo da conta.
+
+Permissão: `file.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+<CodeGroup>
+```bash cURL
+curl https://api.upag.io/v1/files/5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15 \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
+```javascript Node.js SDK
+import { Upag } from 'upag';
+
+const upag = new Upag('sk_live_your_api_key');
+
+const file = await upag.files.retrieve('5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15');
+```
+</CodeGroup>
+
+## Parâmetros
+
+<ParamField path="fileId" type="string (uuid)" required>
+  ID do arquivo.
+</ParamField>
+
+## Resposta
+
+`200 OK`
+
+```json Response
+{
+  "id": "5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15",
+  "name": "Logo da loja",
+  "size": 18234,
+  "contentType": "image/png",
+  "purpose": "business_logo",
+  "url": "https://assets.upag.io/0c8e9d2a-1b3f-4a6c-9e57-2d4f6a8b0c13/5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15.png",
+  "createdAt": "2026-10-08T13:04:11.482Z"
+}
+```
+
+`url` é `null` nas finalidades privadas: o arquivo não tem endereço público.
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | `PERMISSION_DENIED` | A chave não tem a permissão `file.read`, ou é publicável |
+| `404` | `ACCOUNT_FILE_NOT_FOUND` | O arquivo não existe ou é de outra conta |
+| `422` | `VALIDATION_FAILED` | `fileId` não é UUID |

@@ -1,0 +1,89 @@
+---
+title: 'Aplicar desconto'
+description: 'Aplica um cupom às próximas faturas da assinatura'
+sidebarTitle: 'Aplicar desconto'
+api: 'POST https://api.upag.io/v1/subscriptions/{subscriptionId}/discounts'
+---
+
+Aplica um [cupom](../coupons/reference) às faturas que a assinatura ainda vai gerar. Uma assinatura tem no máximo um desconto: aplicar outro substitui o atual. Faturas já geradas não mudam.
+
+O desconto começa no próximo período ainda não faturado. Se a fatura de renovação já foi aberta (assinatura `past_due`), começa no período seguinte. Com `maxCycles` no cupom, vale por essa quantidade de períodos; sem ele, vale até ser removido.
+
+Permissão: `subscription.write`. Apenas chave secreta (`sk_…`).
+
+<Warning>
+  Descontos em assinaturas precisam estar habilitados para a conta. Até lá, a rota responde `403 feature_flag_disabled` (`details.key`: `subscription-discounts`). Veja [Erros](../guides/errors#recurso-não-habilitado).
+</Warning>
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/subscriptions/9a3c6e1f-0d58-4b72-a4e9-7c2f8b5d1e36/discounts \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "coupon": "BEMVINDO10" }'
+```
+
+## Parâmetros
+
+<ParamField path="subscriptionId" type="string (uuid)" required>
+  ID da assinatura.
+</ParamField>
+
+<ParamField body="coupon" type="string" required>
+  Código ou UUID do cupom. O cupom precisa estar ativo, dentro da validade, com usos restantes e valer para ao menos um produto da assinatura, na mesma moeda.
+</ParamField>
+
+## Resposta
+
+`201 Created`
+
+```json Response
+{
+  "id": "b4e1c7a2-9d35-4f60-8a1e-3c7f2d9b5e14",
+  "subscription": "9a3c6e1f-0d58-4b72-a4e9-7c2f8b5d1e36",
+  "coupon": "e2d8a5c1-4b37-4f9e-a06d-1c5b8e3f7a92",
+  "lastCycle": 4,
+  "startedAt": "2026-10-20T14:30:00.000Z"
+}
+```
+
+<ParamField body="id" type="string">
+  UUID do desconto.
+</ParamField>
+
+<ParamField body="subscription" type="string">
+  UUID da assinatura.
+</ParamField>
+
+<ParamField body="coupon" type="string">
+  UUID do cupom.
+</ParamField>
+
+<ParamField body="lastCycle" type="integer | null">
+  Último período (`currentCycle`) que recebe o desconto. `null`: todos os períodos, até o desconto ser removido.
+</ParamField>
+
+<ParamField body="startedAt" type="string">
+  ISO 8601 da aplicação.
+</ParamField>
+
+A assinatura passa a trazer o desconto em `discount` e dispara `subscription.updated`.
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `400` | `SUBSCRIPTION_NOT_EDITABLE` | Assinatura cancelada, anulada (`void`) ou encerrada (`ended`) |
+| `400` | `COUPON_NOT_ACTIVE` | Cupom inativo |
+| `400` | `COUPON_EXPIRED` | Cupom vencido |
+| `400` | `COUPON_MAX_USES_REACHED` | Cupom sem usos restantes |
+| `400` | `COUPON_NOT_APPLICABLE` | O cupom não vale para nenhum produto da assinatura, ou é de outra moeda |
+| `403` | `feature_flag_disabled` | Descontos em assinaturas não habilitados para a conta |
+| `404` | `SUBSCRIPTION_NOT_FOUND` | A assinatura não existe ou é de outra conta |
+| `404` | `COUPON_NOT_FOUND` | Nenhum cupom da conta com esse código ou UUID |
+| `422` | `VALIDATION_FAILED` | `coupon` ausente ou vazio |

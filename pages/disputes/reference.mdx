@@ -1,0 +1,146 @@
+---
+title: 'Referência'
+description: 'Objeto Contestação (dispute): MED e relatos de infração do Pix'
+sidebarTitle: 'Visão geral'
+---
+
+Uma contestação é um pedido de devolução de um Pix pelo MED (Mecanismo Especial de Devolução) ou um relato de infração. Pode ser aberta contra a conta, sobre um Pix recebido (`incoming`), ou pela conta, sobre um Pix enviado (`outgoing`).
+
+Pela chave de API as contestações são **somente leitura**: servem para ligar um evento `dispute.*` à cobrança ou transferência contestada. Responder, enviar evidências e cancelar continuam no dashboard.
+
+Todos os endpoints exigem **chave secreta** (`sk_…`). Valores sempre em **centavos**.
+
+| Método | Path | Permissão |
+| ------ | ---- | --------- |
+| `GET` | `/v1/disputes` | `dispute.read` |
+| `GET` | `/v1/disputes/{disputeId}` | `dispute.read` |
+
+<Note>
+  Sandbox: `https://api.upag.dev/v1` com `sk_test_…`. Produção: `https://api.upag.io/v1` com `sk_live_…`.
+</Note>
+
+## Estrutura
+
+```json
+{
+  "id": "dd1e8400-e29b-41d4-a716-446655440000",
+  "type": "med",
+  "direction": "incoming",
+  "status": "needs_response",
+  "reason": "fraudulent",
+  "description": "Pagamento não reconhecido",
+  "endToEndId": "E12345678202603181200000000000000",
+  "charge": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34",
+  "transfer": null,
+  "protocolId": null,
+  "amount": 15000,
+  "counterparty": {
+    "name": "João Pagador",
+    "taxNumber": "52998224725"
+  },
+  "responseDeadline": null,
+  "evidenceDeadlineAt": "2026-03-28T13:00:00.000Z",
+  "createdAt": "2026-03-18T13:00:00.000Z",
+  "updatedAt": "2026-03-18T13:00:00.000Z",
+  "acceptsEvidence": false,
+  "cancelable": false,
+  "evidenceSubmittedAt": null,
+  "lastSyncedAt": null
+}
+```
+
+## Atributos
+
+<ParamField body="id" type="string">
+  UUID da contestação.
+</ParamField>
+
+<ParamField body="type" type="string">
+  `med` (Mecanismo Especial de Devolução) ou `infraction` (relato de infração: o provedor bloqueia o valor e pede à conta a comprovação de que o Pix é legítimo).
+</ParamField>
+
+<ParamField body="direction" type="string">
+  `incoming`: aberta contra a conta, sobre um Pix recebido (o valor pode ficar bloqueado). `outgoing`: aberta pela conta, sobre um Pix enviado.
+</ParamField>
+
+<ParamField body="status" type="string">
+  `needs_response`, `response_submitted`, `under_review`, `won` ou `lost`. Veja [Status](#status).
+</ParamField>
+
+<ParamField body="reason" type="string">
+  `scam`, `fraudulent_access`, `other`, `coercion`, `unknown`, `account_takeover`, `fraudulent`, `product_not_received`, `product_unacceptable`, `duplicate` ou `subscription_canceled`.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Descrição da contestação.
+</ParamField>
+
+<ParamField body="endToEndId" type="string">
+  Identificador fim a fim do Pix contestado.
+</ParamField>
+
+<ParamField body="charge" type="string | null">
+  UUID da [cobrança](../charges/reference) contestada, quando o Pix é de uma cobrança.
+</ParamField>
+
+<ParamField body="transfer" type="string | null">
+  UUID da [transferência](../transfers/reference) contestada, quando o Pix é de uma transferência.
+</ParamField>
+
+<ParamField body="protocolId" type="string | null">
+  Protocolo, quando informado.
+</ParamField>
+
+<ParamField body="amount" type="integer">
+  Valor contestado, em centavos.
+</ParamField>
+
+<ParamField body="counterparty" type="object">
+  `name` e `taxNumber` da contraparte. Os dois podem ser `null`.
+</ParamField>
+
+<ParamField body="responseDeadline" type="string | null">
+  ISO 8601. Prazo de resposta.
+</ParamField>
+
+<ParamField body="evidenceDeadlineAt" type="string | null">
+  ISO 8601. Prazo para enviar evidências.
+</ParamField>
+
+<ParamField body="acceptsEvidence" type="boolean">
+  `true` enquanto a conta ainda pode enviar evidências pelo dashboard: contestação `outgoing` ou relato de infração, não resolvida, sem evidência enviada e dentro do prazo.
+</ParamField>
+
+<ParamField body="cancelable" type="boolean">
+  `true` quando a conta ainda pode desistir da contestação pelo dashboard: só `outgoing` em `needs_response`.
+</ParamField>
+
+<ParamField body="evidenceSubmittedAt" type="string | null">
+  ISO 8601. Quando as evidências foram enviadas.
+</ParamField>
+
+<ParamField body="lastSyncedAt" type="string | null">
+  ISO 8601. Última sincronização com o provedor.
+</ParamField>
+
+<ParamField body="createdAt" type="string">
+  ISO 8601.
+</ParamField>
+
+<ParamField body="updatedAt" type="string">
+  ISO 8601.
+</ParamField>
+
+Os campos `acceptsEvidence`, `cancelable`, `evidenceSubmittedAt` e `lastSyncedAt` só vêm nas respostas da API. O [payload dos eventos](../webhooks/payload-dispute) traz os demais.
+
+## Status
+
+| Status | Significado |
+| ------ | ----------- |
+| `needs_response` | Aberta, aguardando resposta |
+| `response_submitted` | Evidências enviadas, aguardando a decisão |
+| `under_review` | Em análise pelo provedor |
+| `won` | Resolvida a favor da conta. Final |
+| `lost` | Resolvida contra a conta. Final |
+
+Mudanças de status disparam `dispute.updated`; ao chegar em `won` ou `lost`, também `dispute.resolved`. Veja [Payload contestação](../webhooks/payload-dispute).

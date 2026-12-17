@@ -1,0 +1,102 @@
+---
+title: 'Listar contestações'
+description: 'Lista as contestações da conta, mais recentes primeiro'
+sidebarTitle: 'Listar'
+api: 'GET https://api.upag.io/v1/disputes'
+---
+
+Lista as contestações da conta, da mais recente para a mais antiga. Use `charge` ou `transfer` para ver só as contestações de um pagamento.
+
+Permissão: `dispute.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl -G https://api.upag.io/v1/disputes \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -d "charge=1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34" \
+  -d "page=1" \
+  -d "limit=15"
+```
+
+## Parâmetros
+
+<ParamField query="status" type="string">
+  `needs_response`, `response_submitted`, `under_review`, `won` ou `lost`.
+</ParamField>
+
+<ParamField query="type" type="string">
+  `med` ou `infraction`.
+</ParamField>
+
+<ParamField query="direction" type="string">
+  `incoming` ou `outgoing`.
+</ParamField>
+
+<ParamField query="charge" type="string (uuid)">
+  Só as contestações desta cobrança.
+</ParamField>
+
+<ParamField query="transfer" type="string (uuid)">
+  Só as contestações desta transferência.
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Página, a partir de 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="15">
+  Itens por página, mínimo 1.
+</ParamField>
+
+Filtro com valor desconhecido retorna `422`.
+
+## Resposta
+
+`200 OK`. `count` é o total de contestações que atendem aos filtros.
+
+```json Response
+{
+  "data": [
+    {
+      "id": "dd1e8400-e29b-41d4-a716-446655440000",
+      "type": "med",
+      "direction": "incoming",
+      "status": "needs_response",
+      "reason": "fraudulent",
+      "description": "Pagamento não reconhecido",
+      "endToEndId": "E12345678202603181200000000000000",
+      "charge": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34",
+      "transfer": null,
+      "protocolId": null,
+      "amount": 15000,
+      "counterparty": {
+        "name": "João Pagador",
+        "taxNumber": "52998224725"
+      },
+      "responseDeadline": null,
+      "evidenceDeadlineAt": "2026-03-28T13:00:00.000Z",
+      "createdAt": "2026-03-18T13:00:00.000Z",
+      "updatedAt": "2026-03-18T13:00:00.000Z",
+      "acceptsEvidence": false,
+      "cancelable": false,
+      "evidenceSubmittedAt": null,
+      "lastSyncedAt": null
+    }
+  ],
+  "count": 1
+}
+```
+
+Campos em [Referência](./reference).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | — | Chave sem `dispute.read`, ou chave publicável |
+| `422` | `VALIDATION_FAILED` | Filtro com valor desconhecido, `charge`/`transfer` que não é UUID, ou `page`/`limit` menor que 1 |

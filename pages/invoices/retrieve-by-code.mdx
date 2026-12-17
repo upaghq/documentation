@@ -1,0 +1,66 @@
+---
+title: 'Obter fatura por código'
+description: 'Resolve a página pública de uma fatura pelo código do link e devolve a sessão de checkout para pagá-la'
+sidebarTitle: 'Obter por código'
+api: 'GET https://api.upag.io/v1/checkout/invoices/code/{code}'
+---
+
+Resolve a fatura pelo código que fica no fim do `hostedUrl` dela (`https://checkout.upag.io/i/<code>`), em qualquer status. É assim que a página hospedada da fatura abre. Use este endpoint se você monta a sua própria página de pagamento de faturas.
+
+**Não há autenticação**: o código é a credencial, então trate o `hostedUrl` como um link de pagamento. Enquanto a fatura pode ser paga, a resposta é a [sessão de checkout](../checkout-sessions/retrieve) dela, com um `clientSecret` **novo**, que invalida o anterior. Com ele, [confirme](../checkout-sessions/confirm) o pagamento como numa sessão comum. Uma fatura aberta sem sessão ganha uma na primeira leitura.
+
+Limite: 30 requisições por minuto por IP. Excedido, a API responde `429`.
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`). Para testar, use o sandbox (`https://api.upag.dev/v1`).
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl https://api.upag.io/v1/checkout/invoices/code/Hq7Kd2xPzR4tWm9b
+```
+
+## Parâmetros
+
+<ParamField path="code" type="string" required>
+  Código da fatura, o trecho depois de `/i/` no `hostedUrl` (até 64 caracteres).
+</ParamField>
+
+## Resposta
+
+`200 OK`. A forma depende do estado da fatura.
+
+**Fatura a pagar**: a [visão do pagador](../checkout-sessions/retrieve) da sessão de checkout da fatura, com `clientSecret` preenchido e `invoice` apontando para a fatura. Mesmo formato de [Obter sessão por código](../checkout-sessions/retrieve-by-code#resposta).
+
+**Fatura que não pode mais ser paga nesta página** (`paid`, `void`, `uncollectible`) e que tem sessão: a mesma visão do pagador, **sem** `clientSecret`, para a página mostrar o que foi cobrado.
+
+**Fatura sem sessão**: só o status.
+
+```json Response
+{
+  "kind": "invoice",
+  "status": "unavailable",
+  "successUrl": null,
+  "invoice": {
+    "id": "5b0e8d3a-9c71-4e26-a8f4-1d7c3b6e9a02",
+    "status": "open"
+  }
+}
+```
+
+<ParamField body="status" type="string">
+  `complete` quando a fatura está paga. `unavailable` nos demais casos: por exemplo, uma fatura `open` cujo cliente não tem documento não pode ser paga pela página, e o pagador deve falar com quem emitiu.
+</ParamField>
+
+<ParamField body="invoice" type="object">
+  `id` e `status` da [fatura](./reference).
+</ParamField>
+
+## Erros
+
+| Status | Código | Quando |
+| ------ | ------ | ------ |
+| `404` | `INVOICE_NOT_FOUND` | Nenhuma fatura com esse código |
+| `422` | `VALIDATION_FAILED` | `code` vazio ou com mais de 64 caracteres |
+| `429` | n/a | Mais de 30 requisições por minuto pelo mesmo IP |

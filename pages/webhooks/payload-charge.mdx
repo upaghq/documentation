@@ -23,6 +23,8 @@ Exemplo de `charge.paid`:
     "type": "pix",
     "status": "paid",
     "amount": 9900,
+    "refundedAmount": 0,
+    "refunded": false,
     "failureCode": null,
     "description": "Pedido #10482",
     "meta": { "order": "10482" },
@@ -57,6 +59,8 @@ Exemplo de `charge.failed`:
     "type": "card",
     "status": "failed",
     "amount": 10000,
+    "refundedAmount": 0,
+    "refunded": false,
     "failureCode": "card_declined",
     "description": "Pedido #10483",
     "meta": null,
@@ -91,6 +95,8 @@ Exemplo de `charge.paid`. Um boleto pago depois do vencimento traz em `boleto.pa
     "type": "boleto",
     "status": "paid",
     "amount": 25000,
+    "refundedAmount": 0,
+    "refunded": false,
     "failureCode": null,
     "description": "Mensalidade outubro",
     "meta": null,
@@ -124,6 +130,8 @@ Se o banco recusar o registro depois da criação, chega `charge.failed` com `fa
 | `type` | `string` | `pix`, `card` ou `boleto` |
 | `status` | `string` | `pending`, `paid`, `expired`, `refunded`, `partially_refunded`, `failed`, `in_review` ou `chargeback` |
 | `amount` | `integer` | Valor em centavos (preço da cobrança, sem juros de parcelamento) |
+| `refundedAmount` | `integer` | Total devolvido em estornos liquidados, em centavos |
+| `refunded` | `boolean` | `true` quando `refundedAmount` é maior que zero |
 | `failureCode` | `string \| null` | Motivo da falha, quando `status` é `failed` (cartão recusado ou boleto com registro recusado). Veja [códigos de falha](../charges/reference#códigos-de-falha) |
 | `description` | `string \| null` | Descrição |
 | `meta` | `object \| null` | Metadados enviados na criação |

@@ -1,0 +1,59 @@
+---
+title: 'Desconto da assinatura'
+description: 'Consulta o desconto aplicado à assinatura'
+sidebarTitle: 'Desconto'
+api: 'GET https://api.upag.io/v1/subscriptions/{subscriptionId}/discounts'
+---
+
+Retorna o desconto da assinatura como uma lista com no máximo um item. Lista vazia: a assinatura não tem desconto. O mesmo objeto vem em `discount` na [assinatura](./reference).
+
+Permissão: `subscription.read`. Apenas chave secreta (`sk_…`).
+
+<Warning>
+  Descontos em assinaturas precisam estar habilitados para a conta. Até lá, a rota responde `403 feature_flag_disabled` (`details.key`: `subscription-discounts`). Veja [Erros](../guides/errors#recurso-não-habilitado).
+</Warning>
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl https://api.upag.io/v1/subscriptions/9a3c6e1f-0d58-4b72-a4e9-7c2f8b5d1e36/discounts \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
+## Parâmetros
+
+<ParamField path="subscriptionId" type="string (uuid)" required>
+  ID da assinatura.
+</ParamField>
+
+## Resposta
+
+`200 OK`
+
+```json Response
+{
+  "data": [
+    {
+      "id": "b4e1c7a2-9d35-4f60-8a1e-3c7f2d9b5e14",
+      "subscription": "9a3c6e1f-0d58-4b72-a4e9-7c2f8b5d1e36",
+      "coupon": "e2d8a5c1-4b37-4f9e-a06d-1c5b8e3f7a92",
+      "lastCycle": 4,
+      "startedAt": "2026-10-20T14:30:00.000Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+Campos em [Aplicar desconto](./apply-discount#resposta).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | `feature_flag_disabled` | Descontos em assinaturas não habilitados para a conta |
+| `404` | `SUBSCRIPTION_NOT_FOUND` | A assinatura não existe ou é de outra conta |

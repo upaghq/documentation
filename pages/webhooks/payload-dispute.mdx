@@ -7,7 +7,7 @@ sidebarTitle: 'Contestação'
 
 Eventos: `dispute.created`, `dispute.resolved` e `dispute.updated`.
 
-`data` é a contestação (Pix MED), no formato de evento:
+`data` é a contestação (Pix MED ou relato de infração), no formato de evento. Para os campos que só vêm na API (`acceptsEvidence`, `cancelable`, `evidenceSubmittedAt`, `lastSyncedAt`), consulte [Obter contestação](../disputes/get).
 
 ```json
 {
@@ -22,6 +22,8 @@ Eventos: `dispute.created`, `dispute.resolved` e `dispute.updated`.
     "reason": "fraudulent",
     "description": "Pagamento não reconhecido",
     "endToEndId": "E12345678202603181200000000000000",
+    "charge": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34",
+    "transfer": null,
     "protocolId": null,
     "amount": 15000,
     "counterparty": {
@@ -41,12 +43,14 @@ Eventos: `dispute.created`, `dispute.resolved` e `dispute.updated`.
 | Campo | Tipo | Descrição |
 | ----- | ---- | --------- |
 | `id` | `string (uuid)` | Contestação |
-| `type` | `string` | `med` (Mecanismo Especial de Devolução do Pix) |
+| `type` | `string` | `med` (Mecanismo Especial de Devolução do Pix) ou `infraction` (relato de infração) |
 | `direction` | `string` | `incoming` (aberta contra você) ou `outgoing` (aberta por você) |
-| `status` | `string` | `needs_response`, `under_review`, `won` ou `lost` |
+| `status` | `string` | `needs_response`, `response_submitted`, `under_review`, `won` ou `lost` |
 | `reason` | `string` | `scam`, `fraudulent_access`, `other`, `coercion`, `unknown`, `account_takeover`, `fraudulent`, `product_not_received`, `product_unacceptable`, `duplicate` ou `subscription_canceled` |
 | `description` | `string` | Descrição da contestação |
 | `endToEndId` | `string` | Identificador fim a fim do Pix contestado |
+| `charge` | `string \| null` | Cobrança contestada, quando o Pix é de uma cobrança |
+| `transfer` | `string \| null` | Transferência contestada, quando o Pix é de uma transferência |
 | `protocolId` | `string \| null` | Protocolo, quando informado |
 | `amount` | `integer` | Valor em centavos |
 | `counterparty` | `object` | `name` e `taxNumber` da contraparte (ambos podem ser `null`) |

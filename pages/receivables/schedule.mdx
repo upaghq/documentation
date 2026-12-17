@@ -5,7 +5,7 @@ sidebarTitle: 'Agenda de recebíveis'
 api: 'GET https://api.upag.io/v1/receivables/schedule'
 ---
 
-Lista, por dia, o que a conta ainda vai receber de cobranças de cartão pagas, do dia mais próximo para o mais distante. Entram só os recebíveis que a adquirente ainda não liberou. Os do dia de hoje já foram liberados à meia-noite e estão no saldo disponível, então nunca aparecem.
+Lista, por dia, o que a conta recebe de cobranças de cartão pagas, de hoje em diante, do dia mais próximo para o mais distante. Entram só os recebíveis que a adquirente paga direto à conta. A soma dos dias é o `upcoming` de [Saldo](../balance/get).
 
 Permissão: `balance.read`. Apenas chave secreta (`sk_…`).
 
@@ -37,10 +37,10 @@ const schedule = await upag.receivables.schedule({
 
 ## Parâmetros
 
-Sem `startDate` nem `endDate`, a resposta traz todos os dias futuros que têm algo a receber, sem limite de período e sem `total`. Com qualquer um dos dois, ela traz **todos** os dias do período (inclusive os que têm `0`) e o `total`.
+Sem `startDate` nem `endDate`, a resposta traz todos os dias, de hoje em diante, que têm algo a receber, sem limite de período e sem `total`. Com qualquer um dos dois, ela traz **todos** os dias do período (inclusive os que têm `0`) e o `total`.
 
 <ParamField query="startDate" type="string">
-  Primeiro dia, `YYYY-MM-DD` (calendário de Brasília). Precisa ser amanhã ou depois. Padrão: amanhã.
+  Primeiro dia, `YYYY-MM-DD` (calendário de Brasília). Precisa ser hoje ou depois. Padrão: hoje.
 </ParamField>
 
 <ParamField query="endDate" type="string">
@@ -80,6 +80,6 @@ Sem `startDate` nem `endDate`, a resposta traz todos os dias futuros que têm al
 | Status | Código | Causa |
 | ------ | ------ | ----- |
 | `403` | `PERMISSION_DENIED` | A chave não tem a permissão `balance.read` |
-| `422` | `VALIDATION_FAILED` | Data fora do formato `YYYY-MM-DD`, `startDate` hoje ou no passado, `startDate` depois de `endDate`, ou período maior que 90 dias |
+| `422` | `VALIDATION_FAILED` | Data fora do formato `YYYY-MM-DD`, `startDate` no passado, `startDate` depois de `endDate`, ou período maior que 90 dias |
 
 Formato dos erros em [Erros](../guides/errors).

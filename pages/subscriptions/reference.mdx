@@ -21,6 +21,11 @@ Todos os endpoints exigem **chave secreta** (`sk_…`).
 | `DELETE` | `/v1/subscriptions/{subscriptionId}/items/{itemId}` | `subscription.write` |
 | `GET` | `/v1/subscriptions/{subscriptionId}/scheduled-changes` | `subscription.read` |
 | `DELETE` | `/v1/subscriptions/{subscriptionId}/scheduled-changes/{changeId}` | `subscription.write` |
+| `POST` | `/v1/subscriptions/{subscriptionId}/discounts` | `subscription.write` |
+| `GET` | `/v1/subscriptions/{subscriptionId}/discounts` | `subscription.read` |
+| `DELETE` | `/v1/subscriptions/{subscriptionId}/discounts/{discountId}` | `subscription.write` |
+
+As rotas de desconto precisam estar habilitadas para a conta (senão `403 feature_flag_disabled`).
 
 A prévia da próxima cobrança fica em [Próxima fatura](../invoices/upcoming).
 
@@ -65,6 +70,7 @@ A prévia da próxima cobrança fica em [Próxima fatura](../invoices/upcoming).
       "updatedAt": "2026-10-07T19:00:00.000Z"
     }
   ],
+  "discount": null,
   "createdAt": "2026-10-07T19:00:00.000Z",
   "updatedAt": "2026-10-07T19:00:05.000Z"
 }
@@ -163,6 +169,10 @@ A prévia da próxima cobrança fica em [Próxima fatura](../invoices/upcoming).
   - `quantity`: quantidade.
   - `totalAmount`: `amount × quantity`, em centavos.
   - `createdAt`, `updatedAt`: ISO 8601.
+</ParamField>
+
+<ParamField body="discount" type="object | null">
+  [Desconto](./apply-discount) aplicado às próximas faturas: `id`, `subscription`, `coupon` (UUID do cupom), `lastCycle` (último período com desconto, `null` sem limite) e `startedAt`. `null` sem desconto.
 </ParamField>
 
 <ParamField body="createdAt" type="string">

@@ -1,0 +1,71 @@
+---
+title: 'Estornos da cobrança'
+description: 'Lista os estornos de uma cobrança, mais recentes primeiro'
+sidebarTitle: 'Listar da cobrança'
+api: 'GET https://api.upag.io/v1/charges/{chargeId}/refunds'
+---
+
+Lista os estornos de uma cobrança, do mais recente para o mais antigo, em qualquer status. Use para conferir o que já foi pedido antes de estornar de novo.
+
+Permissão: `refund.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl -G https://api.upag.io/v1/charges/1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -d "page=1" \
+  -d "limit=15"
+```
+
+## Parâmetros
+
+<ParamField path="chargeId" type="string (uuid)" required>
+  ID da cobrança.
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Página, a partir de 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="15">
+  Itens por página, mínimo 1.
+</ParamField>
+
+## Resposta
+
+`200 OK`. `count` é o total de estornos da cobrança.
+
+```json Response
+{
+  "data": [
+    {
+      "id": "cc1e8400-e29b-41d4-a716-446655440000",
+      "chargeId": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34",
+      "status": "completed",
+      "amount": 3000,
+      "customerMessage": "Item fora de estoque",
+      "transferId": null,
+      "endToEndId": "D12345678202603181220000000000000",
+      "receiptUrl": null,
+      "createdAt": "2026-03-18T12:15:00.000Z",
+      "updatedAt": "2026-03-18T12:20:00.000Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+Campos em [Referência](./reference).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | — | Chave sem `refund.read`, ou chave publicável |
+| `404` | `CHARGE_NOT_FOUND` | A cobrança não existe ou é de outra conta |
+| `422` | `VALIDATION_FAILED` | `chargeId` não é UUID, ou `page`/`limit` menor que 1 |

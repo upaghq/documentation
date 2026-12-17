@@ -1,0 +1,100 @@
+---
+title: 'Estorno de cobrança'
+description: 'Devolver uma cobrança Pix ou cartão, total ou parcialmente, e acompanhar o resultado'
+icon: 'rotate-left'
+---
+
+Um único endpoint estorna Pix e cartão: [`POST /v1/charges/{chargeId}/refunds`](../refunds/create). O `amount` decide se o estorno é total ou parcial. Valores em centavos.
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant API
+  App->>API: POST /v1/charges/:id/refunds (Idempotency-Key)
+  API-->>App: refund (pending / processing)
+  API-->>App: webhook refund.completed ou refund.failed
+  API-->>App: webhook charge.refunded ou charge.partially_refunded
+```
+
+<Note>
+  Exemplos em produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`. A chave precisa da permissão `refund.write`.
+</Note>
+
+## Pix
+
+O Pix volta ao pagador pelo próprio Pix e sai do **saldo da conta** no momento do pedido. Se o provedor recusar, o valor volta ao saldo.
+
+**Total.** Envie o valor da cobrança (ou o que ainda resta, se já houve estornos parciais):
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/charges/1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: refund-order-10482" \
+  -d '{ "amount": 10000, "customerMessage": "Pedido cancelado" }'
+```
+
+**Parcial.** Envie um valor menor. Pode estornar várias vezes, até somar o valor da cobrança:
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/charges/1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: refund-order-10482-item-2" \
+  -d '{ "amount": 3000, "customerMessage": "Item fora de estoque" }'
+```
+
+Um pedido acima do que resta retorna `400 REFUND_AMOUNT_EXCEEDS_REMAINING`.
+
+## Cartão
+
+O cartão volta pela adquirente para a fatura do portador. A cobrança aceita **um único estorno**: um segundo só é aceito se o primeiro terminou em `failed` (`400 CARD_REFUND_ALREADY_REQUESTED`).
+
+**Total.** Sem carência. O valor é o que o pagador pagou, juros de parcelamento incluídos: com [3D Secure](../three-d-secure/reference), o `finalAmount` da sessão. Sem juros para o comprador, é o `amount` da cobrança.
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/charges/c2a5e8d1-3b47-4f90-a6d2-9e1f0b7c4a58/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: refund-order-10483" \
+  -d '{ "amount": 10000 }'
+```
+
+**Parcial.** Só a partir de 24 horas depois da criação da cobrança. Antes disso, retorna `400 CARD_PARTIAL_REFUND_TOO_EARLY`. Como é o único estorno da cobrança, o restante não pode ser devolvido depois.
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/charges/c2a5e8d1-3b47-4f90-a6d2-9e1f0b7c4a58/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: refund-order-10483-partial" \
+  -d '{ "amount": 4000 }'
+```
+
+<Warning>
+  Em cartão parcelado com juros pagos pelo comprador, enviar o `amount` da cobrança conta como estorno **parcial**, porque não inclui os juros. Guarde o `finalAmount` da sessão 3D Secure para o estorno total: a cobrança não retorna esse valor.
+</Warning>
+
+## Boleto
+
+Boleto não tem estorno (`400 BOLETO_REFUND_NOT_SUPPORTED`). Devolva o valor ao pagador com uma [transferência Pix](./pix-transfer).
+
+## Acompanhar o resultado
+
+1. A resposta traz o estorno em `pending` (Pix) ou `processing`/`completed` (cartão).
+2. O resultado final chega pelos webhooks `refund.completed` ou `refund.failed` ([Payload estorno](../webhooks/payload-refund)). Também dá para consultar [Obter estorno](../refunds/get).
+3. Com o estorno liquidado, a cobrança atualiza `refundedAmount` e dispara `charge.refunded` (tudo devolvido) ou `charge.partially_refunded` (parte devolvida).
+
+## Repetir com segurança
+
+Sempre envie `Idempotency-Key`. Se a requisição der timeout, repita com a mesma chave e o mesmo corpo: a API devolve o estorno original com `200 OK` e não devolve o dinheiro de novo. Sem a chave, a repetição de um estorno parcial de Pix cria um segundo estorno.
+
+## Próximos passos
+
+<CardGroup cols={2}>
+  <Card title="Criar estorno" icon="rotate-left" href="../refunds/create">
+    Parâmetros, respostas e todos os erros.
+  </Card>
+  <Card title="Objeto estorno" icon="book" href="../refunds/reference">
+    Status, regras de total e parcial e eventos.
+  </Card>
+</CardGroup>

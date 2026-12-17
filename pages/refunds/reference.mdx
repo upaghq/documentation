@@ -1,0 +1,126 @@
+---
+title: 'Referência'
+description: 'Objeto Estorno (refund): devolução total ou parcial de uma cobrança Pix ou cartão'
+sidebarTitle: 'Visão geral'
+---
+
+Um estorno devolve ao pagador, total ou parcialmente, o valor de uma [cobrança](../charges/reference) paga. O Pix volta pelo Pix, debitado do saldo da conta. O cartão volta pela adquirente para a fatura do portador. Boleto não tem estorno.
+
+Todos os endpoints exigem **chave secreta** (`sk_…`). Valores sempre em **centavos**.
+
+| Método | Path | Permissão |
+| ------ | ---- | --------- |
+| `POST` | `/v1/charges/{chargeId}/refunds` | `refund.write` |
+| `GET` | `/v1/charges/{chargeId}/refunds` | `refund.read` |
+| `GET` | `/v1/charges/{chargeId}/refunds/{refundId}` | `refund.read` |
+| `GET` | `/v1/refunds` | `refund.read` |
+| `GET` | `/v1/refunds/{refundId}` | `refund.read` |
+
+<Note>
+  Sandbox: `https://api.upag.dev/v1` com `sk_test_…`. Produção: `https://api.upag.io/v1` com `sk_live_…`.
+</Note>
+
+## Estrutura
+
+```json
+{
+  "id": "cc1e8400-e29b-41d4-a716-446655440000",
+  "chargeId": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34",
+  "status": "pending",
+  "amount": 3000,
+  "customerMessage": "Pedido cancelado",
+  "transferId": null,
+  "endToEndId": null,
+  "receiptUrl": null,
+  "createdAt": "2026-03-18T12:15:00.000Z",
+  "updatedAt": "2026-03-18T12:15:00.000Z"
+}
+```
+
+É o mesmo objeto que chega no campo `data` dos [eventos `refund.*`](../webhooks/payload-refund).
+
+## Atributos
+
+<ParamField body="id" type="string">
+  UUID do estorno.
+</ParamField>
+
+<ParamField body="chargeId" type="string | null">
+  UUID da cobrança estornada.
+</ParamField>
+
+<ParamField body="status" type="string">
+  `pending`, `processing`, `completed` ou `failed`. Veja [Status](#status).
+</ParamField>
+
+<ParamField body="amount" type="integer">
+  Valor devolvido, em centavos.
+</ParamField>
+
+<ParamField body="customerMessage" type="string | null">
+  Mensagem ao pagador. No Pix, segue junto da devolução. No cartão, fica só no registro do estorno: a adquirente não a repassa.
+</ParamField>
+
+<ParamField body="transferId" type="string | null">
+  Transferência de devolução, quando existir.
+</ParamField>
+
+<ParamField body="endToEndId" type="string | null">
+  Pix: identificador fim a fim da devolução, quando o provedor informa. `null` no cartão.
+</ParamField>
+
+<ParamField body="receiptUrl" type="string | null">
+  Pix: comprovante da devolução, quando o provedor informa. `null` no cartão.
+</ParamField>
+
+<ParamField body="createdAt" type="string">
+  ISO 8601.
+</ParamField>
+
+<ParamField body="updatedAt" type="string">
+  ISO 8601.
+</ParamField>
+
+## Status
+
+| Status | Significado |
+| ------ | ----------- |
+| `pending` | Registrado e reservado contra a cobrança, ainda não aceito pelo provedor |
+| `processing` | Aceito pelo provedor, aguardando liquidação |
+| `completed` | Liquidado: o dinheiro voltou ao pagador. Final |
+| `failed` | Recusado ou cancelado pelo provedor. O valor reservado volta a ficar disponível para estorno e, no Pix, o débito é devolvido ao saldo. Final |
+
+Cada mudança de status dispara o evento específico (`refund.processing`, `refund.completed`, `refund.failed`) e `refund.updated`. O provedor pode pular etapas: um estorno de cartão pode ir direto de `pending` para `completed`.
+
+## Total e parcial
+
+Não existe um campo de tipo: o que torna o estorno total ou parcial é o `amount` enviado. Quando a soma dos estornos `completed` alcança o valor da cobrança, ela passa a `refunded` (`charge.refunded`). Antes disso, a cobrança fica `partially_refunded` (`charge.partially_refunded`). Em ambos os casos `refundedAmount` mostra o total já devolvido.
+
+| | Pix | Cartão |
+| - | --- | ------ |
+| Estorno total | Sem carência | Sem carência |
+| Estorno parcial | Sem carência | Só 24 horas depois da criação da cobrança |
+| Quantos estornos | Vários, até somar o valor da cobrança | **Um só**. Outro só é aceito se o anterior terminou em `failed` |
+| De onde sai o dinheiro | Do saldo da conta, debitado na criação do estorno | Pela adquirente, sem lançamento no saldo da conta |
+| Status na resposta da criação | `pending` | `processing` ou `completed` |
+| Valor total | `amount` da cobrança | O que o pagador pagou, juros de parcelamento incluídos (`finalAmount` da sessão 3D Secure) |
+
+Estornos em `pending`, `processing` ou `completed` contam para o limite. Os `failed`, não.
+
+<Warning>
+  No cartão parcelado com juros pagos pelo comprador, o valor total do estorno é o valor pago com juros, maior que o `amount` da cobrança. Ele aparece como `finalAmount` na [sessão 3D Secure](../three-d-secure/reference) usada na cobrança; a cobrança em si não o retorna. Um `amount` igual ao da cobrança conta como **parcial**: é recusado antes de 24 horas e, depois disso, devolve só o preço sem os juros e esgota o único estorno da cobrança.
+</Warning>
+
+## Eventos
+
+| Evento | Quando |
+| ------ | ------ |
+| `refund.created` | Estorno registrado (`pending`) |
+| `refund.processing` | Aceito pelo provedor |
+| `refund.completed` | Liquidado |
+| `refund.failed` | Recusado; o valor reservado é liberado |
+| `refund.updated` | Qualquer mudança de status, junto do evento específico |
+| `charge.refunded` | A cobrança foi totalmente estornada |
+| `charge.partially_refunded` | A cobrança recebeu o primeiro estorno parcial liquidado |
+
+Payloads em [Payload estorno](../webhooks/payload-refund) e [Payload cobrança](../webhooks/payload-charge).

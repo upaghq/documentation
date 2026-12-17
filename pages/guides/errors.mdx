@@ -46,11 +46,11 @@ Use `error.code` e `error.meta.errorCode` para decidir o que fazer. Não interpr
 | `500` | Internal Server Error | Falha inesperada |
 | `502` | Bad Gateway | Resposta de provedor indisponível ou incompleta |
 
-A maioria das violações de regra de negócio é `400`, e as falhas de schema são `422` com `VALIDATION_FAILED`. Algumas regras de negócio também respondem `422`, sempre com um `meta.errorCode` próprio, como `PAYMENT_METHOD_AMOUNT_TOO_LOW`, `BOLETO_DUE_DATE_IN_PAST`, `CHECKOUT_SESSION_PRORATION_NOTHING_DUE` ou `TRANSFER_IDEMPOTENCY_KEY_REUSED`. Por isso, decida pelo código e não só pelo status. Nas retentativas, um `VALIDATION_FAILED` falha sempre com o mesmo payload, enquanto um erro de regra de negócio pode passar quando o estado ou o pedido mudar.
+A maioria das violações de regra de negócio é `400`, e as falhas de schema são `422` com `VALIDATION_FAILED`. Algumas regras de negócio também respondem `422`, sempre com um `meta.errorCode` próprio, como `PAYMENT_METHOD_AMOUNT_TOO_LOW`, `BOLETO_DUE_DATE_IN_PAST`, `CHECKOUT_SESSION_PRORATION_NOTHING_DUE`, `TRANSFER_IDEMPOTENCY_KEY_REUSED` ou `REFUND_IDEMPOTENCY_KEY_REUSED`. Por isso, decida pelo código e não só pelo status. Nas retentativas, um `VALIDATION_FAILED` falha sempre com o mesmo payload, enquanto um erro de regra de negócio pode passar quando o estado ou o pedido mudar.
 
 ## Recurso não habilitado
 
-Alguns recursos, como o pagamento de contas (`/bills`) e o portal de cobrança (`/billing-portal` e `/portal`, chave `billing_portal`), só funcionam quando estão habilitados para a conta. Até lá, as rotas respondem `403` com o código `feature_flag_disabled`. `details.key` traz o nome do recurso. Peça a habilitação ao suporte.
+Alguns recursos, como o pagamento de contas (`/bills`), o portal de cobrança (`/billing-portal` e `/portal`, chave `billing_portal`) e os descontos em assinaturas (`/subscriptions/{subscriptionId}/discounts`, chave `subscription-discounts`), só funcionam quando estão habilitados para a conta. Até lá, as rotas respondem `403` com o código `feature_flag_disabled`. `details.key` traz o nome do recurso. Peça a habilitação ao suporte.
 
 ```json
 {
