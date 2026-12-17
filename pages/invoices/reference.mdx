@@ -14,6 +14,7 @@ Todos os endpoints exigem **chave secreta** (`sk_…`).
 | `GET` | `/v1/invoices` | `invoice.read` |
 | `GET` | `/v1/invoices/upcoming` | `invoice.read` |
 | `GET` | `/v1/invoices/{invoiceId}` | `invoice.read` |
+| `GET` | `/v1/checkout/invoices/code/{code}` | Pública (o código é a credencial) |
 | `PATCH` | `/v1/invoices/{invoiceId}` | `invoice.write` |
 | `POST` | `/v1/invoices/{invoiceId}/pay` | `invoice.write` |
 | `POST` | `/v1/invoices/{invoiceId}/mark-as-paid` | `invoice.write` |
@@ -34,6 +35,7 @@ Todos os endpoints exigem **chave secreta** (`sk_…`).
   "paymentMethod": null,
   "subscription": null,
   "status": "open",
+  "billingReason": "manual",
   "currency": "brl",
   "description": "Consultoria de setembro",
   "amountDue": 9900,
@@ -41,6 +43,7 @@ Todos os endpoints exigem **chave secreta** (`sk_…`).
   "attemptCount": 0,
   "dueDate": "2026-10-20T00:00:00.000Z",
   "paidAt": null,
+  "hostedUrl": "https://checkout.upag.io/i/Hq7Kd2xPzR4tWm9b",
   "items": [
     {
       "id": "e4a1c7f8-2b95-4d03-8e6a-9f1b5d0c3a74",
@@ -82,6 +85,10 @@ Todos os endpoints exigem **chave secreta** (`sk_…`).
   `draft`, `open`, `paid`, `void` ou `uncollectible`. Veja [Status](#status).
 </ParamField>
 
+<ParamField body="billingReason" type="string">
+  Por que a fatura existe: `subscription_create` (primeiro período de uma assinatura), `subscription_cycle` (renovação, inclusive o primeiro período cobrado ao fim de um teste), `subscription_update` (mudança de itens, com proration), `checkout` (checkout de catálogo sem período de assinatura) ou `manual` (criada pela conta).
+</ParamField>
+
 <ParamField body="currency" type="string">
   Moeda dos preços da fatura (`brl` ou `usd`). Só faturas em `brl` podem ser pagas.
 </ParamField>
@@ -108,6 +115,10 @@ Todos os endpoints exigem **chave secreta** (`sk_…`).
 
 <ParamField body="paidAt" type="string | null">
   ISO 8601 do pagamento. `null` até a fatura ser paga.
+</ParamField>
+
+<ParamField body="hostedUrl" type="string | null">
+  Página pública da fatura, onde o pagador paga (`https://checkout.upag.io/i/<code>`). Envie este link ao cliente. Ganha valor quando a fatura é aberta e não muda depois, então um link já enviado continua válido. `null` em `draft`. A página lê a fatura por [Obter fatura por código](./retrieve-by-code).
 </ParamField>
 
 <ParamField body="items" type="array">

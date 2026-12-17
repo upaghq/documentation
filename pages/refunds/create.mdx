@@ -1,0 +1,110 @@
+---
+title: 'Criar estorno'
+description: 'Devolve ao pagador, total ou parcialmente, uma cobrança Pix ou cartão paga'
+sidebarTitle: 'Criar'
+api: 'POST https://api.upag.io/v1/charges/{chargeId}/refunds'
+---
+
+Estorna uma cobrança `paid` ou `partially_refunded`. O `amount` decide se o estorno é total ou parcial. Pix devolve pelo Pix, a partir do saldo da conta. Cartão devolve pela adquirente. Boleto não pode ser estornado. As regras de cada método estão em [Total e parcial](./reference#total-e-parcial).
+
+Permissão: `refund.write`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+### Estorno parcial
+
+Devolve R$ 30,00 de uma cobrança de R$ 100,00:
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/charges/1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: refund-order-10482-1" \
+  -d '{
+    "amount": 3000,
+    "customerMessage": "Item fora de estoque"
+  }'
+```
+
+### Estorno total
+
+Envie o valor inteiro que ainda falta devolver. Numa cobrança Pix de R$ 100,00 sem estornos anteriores, `amount: 10000`:
+
+```bash cURL
+curl -X POST https://api.upag.io/v1/charges/1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34/refunds \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: refund-order-10482" \
+  -d '{
+    "amount": 10000,
+    "customerMessage": "Pedido cancelado"
+  }'
+```
+
+No cartão, o valor total é o que o pagador pagou, juros de parcelamento incluídos. Com [3D Secure](../three-d-secure/reference), é o `finalAmount` da sessão. Sem juros para o comprador, é o `amount` da cobrança.
+
+## Parâmetros
+
+<ParamField header="Idempotency-Key" type="string">
+  Recomendado. Até 255 caracteres. Repetir a requisição com a mesma chave e o mesmo corpo devolve o estorno original com `200 OK`, sem devolver o dinheiro outra vez. A mesma chave com outro corpo (ou outra cobrança) retorna `422 REFUND_IDEMPOTENCY_KEY_REUSED`. Sem a chave, um timeout seguido de nova tentativa pode criar dois estornos parciais.
+</ParamField>
+
+<ParamField path="chargeId" type="string (uuid)" required>
+  ID da cobrança a estornar.
+</ParamField>
+
+<ParamField body="amount" type="integer" required>
+  Valor a devolver, em centavos. Inteiro maior que zero, até o que ainda resta para estornar.
+</ParamField>
+
+<ParamField body="customerMessage" type="string">
+  Mensagem ao pagador, de 1 a 140 caracteres. No Pix, segue junto da devolução. No cartão, fica só no estorno.
+</ParamField>
+
+## Resposta
+
+`201 Created` (ou `200 OK` ao repetir uma `Idempotency-Key`).
+
+```json Response
+{
+  "id": "cc1e8400-e29b-41d4-a716-446655440000",
+  "chargeId": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34",
+  "status": "pending",
+  "amount": 3000,
+  "customerMessage": "Item fora de estoque",
+  "transferId": null,
+  "endToEndId": null,
+  "receiptUrl": null,
+  "createdAt": "2026-03-18T12:15:00.000Z",
+  "updatedAt": "2026-03-18T12:15:00.000Z"
+}
+```
+
+No Pix, o estorno volta `pending` e o valor já sai do saldo da conta. No cartão, volta `processing` ou, se a adquirente liquidar na hora, `completed`. Acompanhe o resultado pelos eventos `refund.completed` ou `refund.failed` ([Payload estorno](../webhooks/payload-refund)), ou consulte [Obter estorno](./get). Quando o estorno é liquidado, a cobrança atualiza `refundedAmount` e dispara `charge.refunded` ou `charge.partially_refunded`.
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `400` | `BOLETO_REFUND_NOT_SUPPORTED` | Cobrança de boleto. Devolva o valor com uma [transferência Pix](../transfers/create) |
+| `400` | `CHARGE_NOT_REFUNDABLE` | A cobrança não está `paid` nem `partially_refunded` |
+| `400` | `REFUND_PROVIDER_REFERENCE_MISSING` | A cobrança ainda não tem a referência do provedor. Tente de novo em instantes |
+| `400` | `REFUND_AMOUNT_EXCEEDS_CHARGE` | `amount` maior que o valor da cobrança |
+| `400` | `REFUND_AMOUNT_EXCEEDS_REMAINING` | Pix: `amount` maior que o que ainda resta para estornar |
+| `400` | `CARD_PARTIAL_REFUND_TOO_EARLY` | Cartão: estorno parcial antes de 24 horas da criação da cobrança. Estorne o valor total ou espere |
+| `400` | `CARD_REFUND_ALREADY_REQUESTED` | Cartão: a cobrança já tem um estorno que não falhou |
+| `400` | `ACCOUNT_NOT_ACTIVE` | Conta inativa, ou sem dados bancários para devolver um Pix |
+| `400` | `FITBANK_REQUEST_REJECTED` | Pix: o provedor recusou a devolução (por exemplo, saldo insuficiente). O estorno fica `failed` e o valor volta ao saldo. `error.message` traz o motivo do provedor |
+| `403` | — | Chave sem `refund.write`, ou chave publicável |
+| `404` | `CHARGE_NOT_FOUND` | A cobrança não existe ou é de outra conta |
+| `422` | `CARD_REFUND_REJECTED` | Cartão: a adquirente recusou o estorno. O estorno fica `failed` |
+| `422` | `REFUND_IDEMPOTENCY_KEY_REUSED` | A `Idempotency-Key` já foi usada em outro estorno |
+| `422` | `VALIDATION_FAILED` | `amount` ausente, zero, negativo ou com casas decimais; `customerMessage` vazia ou com mais de 140 caracteres; `Idempotency-Key` com mais de 255 caracteres; `chargeId` que não é UUID |
+| `502` | `FITBANK_UNAVAILABLE` | Pix: o provedor não respondeu. O estorno fica `failed` e o valor volta ao saldo; confira em [Estornos da cobrança](./list-by-charge) antes de tentar de novo |
+| `502` | `ACQUIRER_UNAVAILABLE` | Cartão: a adquirente não respondeu. O estorno fica `failed`; confira em [Estornos da cobrança](./list-by-charge) antes de tentar de novo |
+
+Formato dos erros em [Erros](../guides/errors).

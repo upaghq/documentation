@@ -48,6 +48,7 @@ Eventos: `subscription.created`, `subscription.active`, `subscription.trialing`,
         "updatedAt": "2026-03-18T12:29:00.000Z"
       }
     ],
+    "discount": null,
     "createdAt": "2026-03-18T12:29:00.000Z",
     "updatedAt": "2026-03-18T12:30:00.000Z"
   }
@@ -76,6 +77,7 @@ Eventos: `subscription.created`, `subscription.active`, `subscription.trialing`,
 | `canceledAt` | `string \| null` | ISO 8601 |
 | `cancellationReason` | `string \| null` | `low_quality`, `missing_features`, `other`, `switched_service`, `too_complex`, `too_expensive`, `unused`, ou, definidos pelo sistema, `missing_payment_method` e `payment_failed` |
 | `items` | `array` | Itens ativos: `id`, `product`, `price`, `name`, `amount` (unitário), `quantity`, `totalAmount`, `createdAt`, `updatedAt` |
+| `discount` | `object \| null` | [Desconto](../subscriptions/apply-discount) das próximas faturas: `id`, `subscription`, `coupon`, `lastCycle`, `startedAt` |
 | `createdAt` | `string` | ISO 8601 |
 | `updatedAt` | `string` | ISO 8601 |
 

@@ -1,0 +1,56 @@
+---
+title: 'Saldo'
+description: 'Saldo disponível, bloqueado e a receber da conta'
+sidebarTitle: 'Obter'
+api: 'GET https://api.upag.io/v1/balance'
+---
+
+Retorna o saldo da conta da chave, em centavos: o disponível, o bloqueado e o que ainda vai entrar de cobranças de cartão.
+
+Permissão: `balance.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl https://api.upag.io/v1/balance \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
+## Resposta
+
+`200 OK`
+
+```json Response
+{
+  "available": 1250000,
+  "blocked": 15000,
+  "upcoming": 482500
+}
+```
+
+<ParamField body="available" type="integer">
+  Saldo disponível para transferir, pagar contas e estornar Pix, em centavos.
+</ParamField>
+
+<ParamField body="blocked" type="integer">
+  Saldo bloqueado, por exemplo por uma [contestação](../disputes/reference), em centavos.
+</ParamField>
+
+<ParamField body="upcoming" type="integer">
+  Recebíveis de cartão liberados de hoje em diante, em centavos. É uma estimativa do que vai entrar e não faz parte de `available`. Pix e boleto não entram aqui. Vem `0` se não for possível calcular. O detalhe por dia fica em [Agenda de recebíveis](../receivables/schedule).
+</ParamField>
+
+O histórico de entradas e saídas fica em [Lançamentos](../transactions/list).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | — | Chave sem `balance.read`, ou chave publicável |
+| `404` | `ACCOUNT_NOT_FOUND` | A conta da chave não foi encontrada |
+
+Formato dos erros em [Erros](../guides/errors).

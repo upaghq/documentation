@@ -60,6 +60,7 @@
                         "group": "Fluxos",
                         "pages": [
                             "pages/guides/pix-charge",
+                            "pages/guides/refund",
                             "pages/guides/pix-transfer",
                             "pages/guides/card-3ds",
                             "pages/guides/checkout-hosted",
@@ -84,6 +85,25 @@
                         ]
                     },
                     {
+                        "group": "Estornos",
+                        "pages": [
+                            "pages/refunds/reference",
+                            "pages/refunds/create",
+                            "pages/refunds/list-by-charge",
+                            "pages/refunds/get-by-charge",
+                            "pages/refunds/list",
+                            "pages/refunds/get"
+                        ]
+                    },
+                    {
+                        "group": "Contestações",
+                        "pages": [
+                            "pages/disputes/reference",
+                            "pages/disputes/list",
+                            "pages/disputes/get"
+                        ]
+                    },
+                    {
                         "group": "Cartões",
                         "pages": [
                             "pages/cards/reference",
@@ -93,7 +113,9 @@
                     {
                         "group": "Arquivos",
                         "pages": [
-                            "pages/files/create"
+                            "pages/files/create",
+                            "pages/files/list",
+                            "pages/files/get"
                         ]
                     },
                     {
@@ -164,6 +186,7 @@
                             "pages/invoices/create",
                             "pages/invoices/list",
                             "pages/invoices/get",
+                            "pages/invoices/retrieve-by-code",
                             "pages/invoices/update",
                             "pages/invoices/upcoming",
                             "pages/invoices/pay",
@@ -187,7 +210,10 @@
                             "pages/subscriptions/update-item",
                             "pages/subscriptions/delete-item",
                             "pages/subscriptions/scheduled-changes",
-                            "pages/subscriptions/delete-scheduled-change"
+                            "pages/subscriptions/delete-scheduled-change",
+                            "pages/subscriptions/apply-discount",
+                            "pages/subscriptions/discounts",
+                            "pages/subscriptions/delete-discount"
                         ]
                     },
                     {
@@ -253,6 +279,15 @@
                             "pages/checkout-layouts/get",
                             "pages/checkout-layouts/update",
                             "pages/checkout-layouts/delete"
+                        ]
+                    },
+                    {
+                        "group": "Saldo e extrato",
+                        "pages": [
+                            "pages/balance/get",
+                            "pages/transactions/reference",
+                            "pages/transactions/list",
+                            "pages/transactions/get"
                         ]
                     },
                     {

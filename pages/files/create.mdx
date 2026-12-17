@@ -5,7 +5,7 @@ sidebarTitle: 'Enviar'
 api: 'POST https://api.upag.io/v1/files'
 ---
 
-Envia um arquivo como `multipart/form-data`. Arquivos de finalidade **pública** (logo, ícone, imagem de produto…) ficam num CDN e voltam com uma `url`. Os de finalidade **privada** (documentos, evidências…) ficam guardados sem endereço público e voltam com `url: null`.
+Envia um arquivo como `multipart/form-data`, ou, com a chave secreta, pede à API que baixe o arquivo de uma `url` pública ([Importar de uma URL](#importar-de-uma-url)). Arquivos de finalidade **pública** (logo, ícone, imagem de produto…) ficam num CDN e voltam com uma `url`. Os de finalidade **privada** (documentos, evidências…) ficam guardados sem endereço público e voltam com `url: null`.
 
 Permissão: `file.write`. Aceita chave **secreta ou publicável**, mas a chave publicável (`pk_…`) só envia finalidades públicas, porque vive no browser. Finalidades privadas exigem a chave secreta, no servidor.
 
@@ -46,7 +46,7 @@ console.log(file.url);
 Corpo `multipart/form-data`.
 
 <ParamField body="file" type="file" required>
-  O arquivo: JPEG, PNG, WEBP, PDF ou CSV, até 10 MB. O formato é conferido pelo **conteúdo** do arquivo, não pelo tipo informado. CSV precisa ser enviado com o tipo `text/csv` e ter conteúdo de texto.
+  O arquivo: JPEG, PNG, WEBP, PDF ou CSV, até 10 MB. SVG só com `purpose: "checkout_asset"`. O formato é conferido pelo **conteúdo** do arquivo, não pelo tipo informado. CSV precisa ser enviado com o tipo `text/csv` e ter conteúdo de texto.
 </ParamField>
 
 <ParamField body="purpose" type="string" required>
@@ -69,6 +69,41 @@ Corpo `multipart/form-data`.
 <ParamField body="name" type="string">
   Nome do arquivo, até 255 caracteres. Se omitido, usa o nome do arquivo enviado.
 </ParamField>
+
+## Importar de uma URL
+
+Com a chave secreta, envie um corpo JSON com `url` no lugar do arquivo. A API baixa o arquivo e aplica as mesmas regras de formato e finalidade do envio direto.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.upag.io/v1/files \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://cdn.minhaloja.com.br/produtos/camiseta.png",
+    "purpose": "product_image",
+    "name": "Camiseta azul"
+  }'
+```
+
+```javascript Node.js SDK
+import { Upag } from 'upag';
+
+const upag = new Upag('sk_live_your_api_key');
+
+const file = await upag.files.create({
+  url: 'https://cdn.minhaloja.com.br/produtos/camiseta.png',
+  purpose: 'product_image',
+  name: 'Camiseta azul',
+});
+```
+</CodeGroup>
+
+<ParamField body="url" type="string">
+  Endereço `https` público (porta 443), até 2048 caracteres. Endereços internos ou privados são recusados, inclusive depois de redirecionamentos. O download tem até 5 MB, 10 segundos e 3 redirecionamentos. Não envie `file` junto. Não aceito com chave publicável.
+</ParamField>
+
+`purpose` e `name` funcionam como no envio direto. Sem `name`, o nome é o último trecho do caminho da `url` (por exemplo `camiseta.png`).
 
 ## Resposta
 
@@ -104,8 +139,13 @@ Chave publicável vive no browser, então tem um orçamento extra mais apertado.
 | ------ | ------ | ----- |
 | `403` | `ACCOUNT_FILE_PURPOSE_NOT_ALLOWED` | Chave publicável tentando enviar uma finalidade privada |
 | `403` | `PERMISSION_DENIED` | A chave não tem a permissão `file.write` |
+| `403` | `ACCOUNT_FILE_URL_IMPORT_NOT_ALLOWED` | Chave publicável enviando `url` |
 | `422` | `FILE_REQUIRED` | Nenhum arquivo foi enviado |
-| `422` | `ACCOUNT_FILE_UNSUPPORTED_FILE_TYPE` | O conteúdo não é JPEG, PNG, WEBP, PDF ou CSV |
+| `422` | `ACCOUNT_FILE_SOURCE_CONFLICT` | `file` e `url` na mesma requisição |
+| `422` | `FILE_URL_NOT_ALLOWED` | `url` que não é `https` pública na porta 443 |
+| `422` | `FILE_URL_FETCH_FAILED` | Não foi possível baixar a `url` (erro, tempo esgotado ou redirecionamentos demais) |
+| `422` | `FILE_TOO_LARGE` | O arquivo da `url` passa de 5 MB |
+| `422` | `ACCOUNT_FILE_UNSUPPORTED_FILE_TYPE` | O conteúdo não é JPEG, PNG, WEBP, PDF ou CSV (nem SVG em `checkout_asset`) |
 | `422` | `MULTIPART_PAYLOAD_TOO_LARGE` | O envio passa de 10 MB |
-| `422` | `VALIDATION_FAILED` | `purpose` ausente ou desconhecido, ou `name` com mais de 255 caracteres |
+| `422` | `VALIDATION_FAILED` | `purpose` ausente ou desconhecido, `name` com mais de 255 caracteres, ou `url` inválida |
 | `429` | `too_many_uploads` | Limite de requisição atingido |

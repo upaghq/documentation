@@ -1,0 +1,59 @@
+---
+title: 'Obter lançamento'
+description: 'Consulta um lançamento do extrato pelo ID'
+sidebarTitle: 'Obter'
+api: 'GET https://api.upag.io/v1/transactions/{transactionId}'
+---
+
+Retorna um lançamento do extrato da conta.
+
+Permissão: `transaction.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl https://api.upag.io/v1/transactions/880e8400-e29b-41d4-a716-446655440000 \
+  -H "Authorization: Bearer sk_live_your_api_key"
+```
+
+## Parâmetros
+
+<ParamField path="transactionId" type="string (uuid)" required>
+  ID do lançamento.
+</ParamField>
+
+## Resposta
+
+`200 OK`
+
+```json Response
+{
+  "id": "880e8400-e29b-41d4-a716-446655440000",
+  "entryType": "debit",
+  "amount": 3000,
+  "description": "Item fora de estoque",
+  "endToEndId": null,
+  "availableAt": "2026-03-18T12:15:00.000Z",
+  "source": {
+    "type": "refund",
+    "id": "cc1e8400-e29b-41d4-a716-446655440000"
+  },
+  "createdAt": "2026-03-18T12:15:00.000Z",
+  "category": null,
+  "counterparty": null
+}
+```
+
+Campos em [Referência](./reference).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | — | Chave sem `transaction.read`, ou chave publicável |
+| `404` | `TRANSACTION_NOT_FOUND` | O lançamento não existe ou é de outra conta |
+| `422` | `VALIDATION_FAILED` | `transactionId` não é UUID |

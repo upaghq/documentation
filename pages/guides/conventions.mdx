@@ -89,6 +89,7 @@ O header `Idempotency-Key` (até 255 caracteres) torna uma retentativa segura. A
 | -------- | ------ | ------------------------- | ---------------------------- |
 | `POST /cards`, `POST /3ds/sessions` | Opcional | Devolve o mesmo recurso, por 24 horas | `409 idempotency_key_reused` |
 | `POST /transfers` | Opcional | Devolve a transferência original (`200`) sem enviá-la de novo | `422 TRANSFER_IDEMPOTENCY_KEY_REUSED` |
+| `POST /charges/{chargeId}/refunds` | Opcional | Devolve o estorno original (`200`) sem devolver o dinheiro de novo | `422 REFUND_IDEMPOTENCY_KEY_REUSED` |
 | `POST /bills/{billId}/payments` | **Obrigatório** | Devolve o pagamento original (`200`) | `422 BILL_PAYMENT_IDEMPOTENCY_KEY_REUSED` |
 
 ```bash

@@ -17,8 +17,8 @@
 
 ## Abas
 
-- **Guias** (`pages/guides/`): quickstart, authentication, conventions, errors; fluxos pix-charge, pix-transfer, card-3ds, checkout-hosted, subscription-recurring, free-trial
-- **Referência** (`pages/<recurso>/`): charges, simulate, receivables, cards, three-d-secure, customers (com `customers/cards` e saldo em `customers/balance*`), products, prices, coupons, invoices, subscriptions, payment-links, checkout-sessions, checkout-layouts, transfers, bills, bill-payments, billing-portal, sub-accounts, apps, me. `bills`, `bill-payments` e `billing-portal` precisam estar habilitados na conta (senão `403 feature_flag_disabled`).
+- **Guias** (`pages/guides/`): quickstart, authentication, conventions, errors; fluxos pix-charge, refund, pix-transfer, card-3ds, checkout-hosted, subscription-recurring, free-trial
+- **Referência** (`pages/<recurso>/`): charges, refunds (`POST /v1/charges/{chargeId}/refunds`, total ou parcial pelo `amount`; Pix e cartão, boleto não), disputes (somente leitura), simulate, receivables, balance, transactions (extrato), cards, three-d-secure, customers (com `customers/cards` e saldo em `customers/balance*`), products, prices, coupons, invoices, subscriptions, payment-links, checkout-sessions, checkout-layouts, transfers, bills, bill-payments, billing-portal, sub-accounts, apps, files, me. `bills`, `bill-payments`, `billing-portal` e os descontos de assinatura (`subscriptions/*-discount*`) precisam estar habilitados na conta (senão `403 feature_flag_disabled`).
 - **Portal de cobrança** (`pages/billing-portal/`): configurações e sessões com `sk_...`; a página do portal chama `/v1/portal/*` com `Authorization: Bearer <token da url da sessão>` (sem chave de API). No SDK `upag`: `upag.billingPortal.configurations` / `upag.billingPortal.sessions` com `sk_...`, e `upag.portal` num cliente criado com o token como `apiKey` (e `baseURL` no sandbox). Mudanças do cliente chegam em `subscription.updated` com `source: { type: "portal", session }`.
 - **Webhooks** (`pages/webhooks/`, `pages/webhook-logs/`): visão geral, referência, segurança, endpoints (incluindo a lista de eventos), payloads, logs de entrega
 - **SDK**: `pages/sdk/`
@@ -37,4 +37,4 @@
 
 ## Uso para assistentes
 
-Integração ponta a ponta → aba **Guias**. Campos e contratos HTTP → aba **Referência**. Eventos → aba **Webhooks**: ordem de grupos **Visão geral → Referência → Segurança → Endpoints → Payloads → Logs de entrega**. Cada endpoint traz exemplos em cURL e no SDK `upag` (Node.js); chamadas do browser trazem também `upag-js`.
+Integração ponta a ponta → aba **Guias**. Campos e contratos HTTP → aba **Referência**. Eventos → aba **Webhooks**: ordem de grupos **Visão geral → Referência → Segurança → Endpoints → Payloads → Logs de entrega**. Cada endpoint traz exemplos em cURL e, quando o SDK `upag` (Node.js) cobre o recurso, no SDK; chamadas do browser trazem também `upag-js`. Estornos, contestações, saldo, extrato e descontos de assinatura ainda não estão no SDK: só cURL.

@@ -1,0 +1,97 @@
+---
+title: 'Listar lançamentos'
+description: 'Lista o extrato da conta, mais recentes primeiro'
+sidebarTitle: 'Listar'
+api: 'GET https://api.upag.io/v1/transactions'
+---
+
+Lista os lançamentos da conta, do mais recente para o mais antigo. Filtre por período, sentido, origem ou categoria.
+
+Permissão: `transaction.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+```bash cURL
+curl -G https://api.upag.io/v1/transactions \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -d "startDate=2026-03-01T00:00:00-03:00" \
+  -d "endDate=2026-03-31T23:59:59-03:00" \
+  -d "type=credit" \
+  -d "sourceType=charge,transfer" \
+  -d "page=1" \
+  -d "limit=50"
+```
+
+## Parâmetros
+
+<ParamField query="startDate" type="string">
+  Data ou data e hora ISO 8601. Só lançamentos criados a partir deste instante.
+</ParamField>
+
+<ParamField query="endDate" type="string">
+  Data ou data e hora ISO 8601. Só lançamentos criados até este instante, inclusive.
+</ParamField>
+
+<ParamField query="type" type="string">
+  `credit` ou `debit`.
+</ParamField>
+
+<ParamField query="sourceType" type="string">
+  Uma ou mais origens separadas por vírgula, como `charge,transfer`. Valores em [Origens](./reference#origens).
+</ParamField>
+
+<ParamField query="category" type="string (uuid)">
+  Só lançamentos desta categoria.
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Página, a partir de 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="10">
+  Itens por página, de 1 a 50.
+</ParamField>
+
+<Note>
+  Uma data sem hora (`2026-03-31`) é lida como meia-noite UTC. Para fechar um dia inteiro no horário de Brasília, envie a hora e o fuso, como no exemplo.
+</Note>
+
+## Resposta
+
+`200 OK`. `count` é o total de lançamentos que atendem aos filtros.
+
+```json Response
+{
+  "data": [
+    {
+      "id": "880e8400-e29b-41d4-a716-446655440000",
+      "entryType": "credit",
+      "amount": 12550,
+      "description": "Pedido #10482",
+      "endToEndId": "E12345678202603181200000000000000",
+      "availableAt": "2026-03-18T12:00:00.000Z",
+      "source": {
+        "type": "charge",
+        "id": "1f7d3c8a-4b52-4c9e-8a11-6d0e2f5b7c34"
+      },
+      "createdAt": "2026-03-18T12:00:00.000Z",
+      "category": null,
+      "counterparty": null
+    }
+  ],
+  "count": 1
+}
+```
+
+Campos em [Referência](./reference).
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | — | Chave sem `transaction.read`, ou chave publicável |
+| `422` | `VALIDATION_FAILED` | Data inválida, `type` ou `sourceType` desconhecido, `category` que não é UUID, `limit` fora de 1 a 50 ou `page` menor que 1 |

@@ -1,0 +1,82 @@
+---
+title: 'Listar arquivos'
+description: 'Lista os arquivos da conta, mais recentes primeiro'
+sidebarTitle: 'Listar'
+api: 'GET https://api.upag.io/v1/files'
+---
+
+Lista os arquivos enviados pela conta, do mais recente para o mais antigo. Use `purpose` para ver só uma finalidade.
+
+Permissão: `file.read`. Apenas chave secreta (`sk_…`).
+
+<Note>
+  Os exemplos usam produção (`https://api.upag.io/v1`) com `sk_live_…`. Para testar, use o sandbox (`https://api.upag.dev/v1`) com `sk_test_…`.
+</Note>
+
+## Endpoint
+
+<CodeGroup>
+```bash cURL
+curl -G https://api.upag.io/v1/files \
+  -H "Authorization: Bearer sk_live_your_api_key" \
+  -d "purpose=product_image" \
+  -d "page=1" \
+  -d "limit=15"
+```
+
+```javascript Node.js SDK
+import { Upag } from 'upag';
+
+const upag = new Upag('sk_live_your_api_key');
+
+const { data, count } = await upag.files.list({
+  purpose: 'product_image',
+  page: 1,
+  limit: 15,
+});
+```
+</CodeGroup>
+
+## Parâmetros
+
+<ParamField query="purpose" type="string">
+  Só arquivos desta finalidade. Valores em [Enviar arquivo](./create#parâmetros).
+</ParamField>
+
+<ParamField query="page" type="integer" default="1">
+  Página, a partir de 1.
+</ParamField>
+
+<ParamField query="limit" type="integer" default="15">
+  Itens por página, mínimo 1.
+</ParamField>
+
+## Resposta
+
+`200 OK`. `count` é o total de arquivos que atendem ao filtro.
+
+```json Response
+{
+  "data": [
+    {
+      "id": "5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15",
+      "name": "Camiseta azul",
+      "size": 18234,
+      "contentType": "image/png",
+      "purpose": "product_image",
+      "url": "https://assets.upag.io/0c8e9d2a-1b3f-4a6c-9e57-2d4f6a8b0c13/5f0c3d1a-7b2e-4c9d-8a41-0e6f2b9d7c15.png",
+      "createdAt": "2026-10-08T13:04:11.482Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+`url` é `null` nas finalidades privadas.
+
+## Erros
+
+| Status | Código | Causa |
+| ------ | ------ | ----- |
+| `403` | `PERMISSION_DENIED` | A chave não tem a permissão `file.read`, ou é publicável |
+| `422` | `VALIDATION_FAILED` | `purpose` desconhecido, ou `page`/`limit` menor que 1 |

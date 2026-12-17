@@ -1,0 +1,104 @@
+---
+title: 'Referência'
+description: 'Objeto Lançamento (transaction): o extrato da conta'
+sidebarTitle: 'Visão geral'
+---
+
+Cada lançamento é uma entrada ou saída de dinheiro no saldo da conta: um Pix recebido, uma cobrança paga, uma transferência enviada, um estorno, um bloqueio por contestação. Lançamentos não mudam depois de criados: uma reversão vira um novo lançamento.
+
+Todos os endpoints exigem **chave secreta** (`sk_…`). Valores sempre em **centavos**.
+
+| Método | Path | Permissão |
+| ------ | ---- | --------- |
+| `GET` | `/v1/transactions` | `transaction.read` |
+| `GET` | `/v1/transactions/{transactionId}` | `transaction.read` |
+
+O saldo atual fica em [Saldo](../balance/get).
+
+<Note>
+  Sandbox: `https://api.upag.dev/v1` com `sk_test_…`. Produção: `https://api.upag.io/v1` com `sk_live_…`.
+</Note>
+
+## Estrutura
+
+```json
+{
+  "id": "880e8400-e29b-41d4-a716-446655440000",
+  "entryType": "credit",
+  "amount": 12550,
+  "description": "Pix recebido",
+  "endToEndId": "E12345678202603181200000000000000",
+  "availableAt": "2026-03-18T12:00:00.000Z",
+  "source": {
+    "type": "transfer",
+    "id": "770e8400-e29b-41d4-a716-446655440000"
+  },
+  "createdAt": "2026-03-18T12:00:00.000Z",
+  "category": {
+    "id": "4b7e2c91-0d3a-4f58-9e16-7a2c5d8b1f03",
+    "name": "Vendas",
+    "color": "#22c55e",
+    "deletedAt": null
+  },
+  "counterparty": {
+    "name": "João Pagador"
+  }
+}
+```
+
+## Atributos
+
+<ParamField body="id" type="string">
+  UUID do lançamento.
+</ParamField>
+
+<ParamField body="entryType" type="string">
+  `credit` (entrada, aumenta o saldo) ou `debit` (saída, diminui o saldo).
+</ParamField>
+
+<ParamField body="amount" type="integer">
+  Valor em centavos, sempre positivo. O sentido vem de `entryType`.
+</ParamField>
+
+<ParamField body="description" type="string | null">
+  Descrição do lançamento.
+</ParamField>
+
+<ParamField body="endToEndId" type="string | null">
+  Identificador fim a fim do Pix, quando o lançamento é de um Pix.
+</ParamField>
+
+<ParamField body="availableAt" type="string">
+  ISO 8601. Quando o valor passa a contar no saldo.
+</ParamField>
+
+<ParamField body="source" type="object">
+  O que originou o lançamento: `type` e `id`. Veja [Origens](#origens).
+</ParamField>
+
+<ParamField body="createdAt" type="string">
+  ISO 8601.
+</ParamField>
+
+<ParamField body="category" type="object | null">
+  Categoria atribuída no dashboard: `id`, `name`, `color` e `deletedAt` (preenchido se a categoria foi removida). `null` sem categoria.
+</ParamField>
+
+<ParamField body="counterparty" type="object | null">
+  Lançamentos de transferência (`transfer` e `ted_in`): `name` de quem enviou ou recebeu, quando o banco informa. `null` nas demais origens.
+</ParamField>
+
+## Origens
+
+| `source.type` | `entryType` | `source.id` |
+| ------------- | ----------- | ----------- |
+| `transfer` | `credit` ou `debit` | [Transferência](../transfers/reference) Pix recebida ou enviada |
+| `charge` | `credit` | [Cobrança](../charges/reference) paga |
+| `charge_split` | `credit` ou `debit` | Divisão (split) de uma cobrança |
+| `ted_in` | `credit` | Transferência de uma TED recebida ou de uma liquidação de cartão. Lançamentos antigos trazem a referência do provedor no lugar do UUID |
+| `refund` | `debit` | [Estorno](../refunds/reference) de Pix |
+| `refund_reversal` | `credit` | Estorno de Pix que falhou, valor devolvido ao saldo |
+| `dispute` | `debit` | [Contestação](../disputes/reference) que bloqueou valor |
+| `dispute_release` | `credit` | Contestação que liberou o valor bloqueado |
+| `bill_payment` | `debit` | [Pagamento de conta](../bill-payments/reference) |
+| `bill_payment_reversal` | `credit` | Pagamento de conta que falhou, foi cancelado ou estornado |
